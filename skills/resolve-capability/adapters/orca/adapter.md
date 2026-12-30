@@ -17,7 +17,7 @@ The environment check accepts a nonempty `ORCA_CLI_BIN_DIR`, `ORCA_CLI_COMMAND` 
 2. Orca's live instruction that you are a bot makes this a [bot chat](references/bots.md). Read that file now. **Orca's bot rules take precedence over conflicting pstack instructions.**
 3. Otherwise run `sh <pstack>/resolve-capability/adapters/orca/detect.sh --surface`. A `bot` result also requires the bot reference. For `chat` or `terminal`, use [Workers](references/workers.md) for supervised work. On `unknown`, check the live instructions before assuming a mailbox.
 
-The probe runs `orca bot asks --environment local --json` without showing any asks. On 1.4.318 the command succeeded in a Claude bot chat and explicitly rejected a dispatched chat and an Orca terminal. Only that rejection allows a chat or terminal result. A timeout, missing CLI, unavailable timer or other error gives `unknown`. Confirm the role before acting.
+The probe runs `orca bot asks --environment local --json` without showing any asks. On 1.4.318 the bot-only query succeeded in a real bot chat and explicitly rejected a dispatched chat and an Orca terminal. Only that rejection allows a chat or terminal result. A timeout, missing CLI, unavailable timer or other error gives `unknown`. Confirm the role before acting.
 
 The Linux terminal and chat both set `ORCA_CLI_BIN_DIR`, `ORCA_CLI_COMMAND` and `ORCA_TERMINAL_HANDLE`. Only the chat had `ORCA_STRUCTURED_SESSION=1` and `ORCA_AGENT_SESSION_ID` here. Its `orca status --json` returned `result.caller.orcaSessionId`. Both the coordinator bot and its child appeared as `kind: chat` in `orca agent show <session-id> --json`. Neither the session id nor the working directory identifies a bot by itself.
 
@@ -84,7 +84,7 @@ orca agent models --agent codex --json | jq '.result | {agent, origin, models}'
 
 Use the listed `id` for launch. `resolvedModel` can identify an alias's target. Catalog entries do not prove launch or effort support. When a CLI lacks this command, survey the installed harnesses and report the missing catalog. Never guess an id.
 
-Use the agent the user named. Otherwise use your own agent on the same host and ask before choosing on a different host. The 1.4.318 orchestration guide says to add `--model` only when the user named a model. If another agent provides it, use that agent. For `auto` or `inherit-parent`, omit both flags. Effort requires a model. Neither flag combines with `--terminal`.
+For pstack, a saved `select-model` preference or a seat defined by the requested skill counts as the user naming the model. Resolve the seat per the skill, preserve vendor diversity and pass its agent, `--model` and supported `--effort`. A direct user choice takes priority. For `auto` or `inherit-parent`, omit both flags. With no agent specified, use your own on the same host and ask before choosing on a different host. Effort requires a model. Neither flag combines with `--terminal`.
 
 | Agent | `--model` | `--effort` |
 | --- | --- | --- |
@@ -95,7 +95,9 @@ Use the agent the user named. Otherwise use your own agent on the same host and 
 | opencode, opencode2 | Existing worktree, verified host CLI and available model | none, minimal, low, medium, high, xhigh, max, or default. A terminal needs OpenCode 2.x for non-default effort |
 | Other agents, including zcode | Own config | Omit |
 
-The table comes from `orca orchestration worker-start --help` on 1.4.318. A bot dispatched a Codex worker here. Its preamble, `worker-show` settings and rollout agreed on model and effort. The other launches are unverified on this version. Grok was absent. The refusal of Grok overrides and of `haiku` at low effort on 1.4.237 are historical results. Check the installed version and the receipt before choosing a fallback. Never retry a failed start by changing flags on your own.
+The table comes from `orca orchestration worker-start --help` on 1.4.318. A bot dispatched a Codex worker here. Its preamble, `worker-show` settings and rollout agreed on model and effort. The other launches are unverified on this version. Grok was absent. The refusal of Grok overrides and of `haiku` at low effort on 1.4.237 are historical results.
+
+Read the failed start receipt and [recovery steps](references/workers.md#handle-a-wake) first. For a rejected model id, use the skill's fallback from `select-model` for that agent and report the change. Retry a failed Dispatch with `--task <task_id> --retry-of <dispatch_id>` only once the cause changes. Never repeat an unchanged failure.
 
 For session files, use the worker's own environment. On Linux the Codex worker set `CODEX_HOME` to `~/.codex`. Bot chats can leave both account variables unset.
 
