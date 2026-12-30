@@ -5,6 +5,8 @@ owns: [Codex, CODEX_HOME, .codex, spawn_agent, update_plan, AGENTS.md, skill-cre
 
 # Codex
 
+Checked on Linux with codex-cli 0.179.0 on 2026-12-30. The available tools vary by session.
+
 ## Detect
 
 Your instructions say you are Codex, and your tool list has a shell tool.
@@ -13,11 +15,13 @@ Your instructions say you are Codex, and your tool list has a shell tool.
 
 ### `spawn-subagent`
 
-`spawn_agent` (unverified). Read its schema for the models and efforts it accepts. `spawn_agent` takes only Codex models. Another vendor's model needs `spawn-worker`, which a shell can do (see `../../references/cli-workers.md`). Codex running its own subagents has not been run for this fork.
+Read the live `spawn_agent` schema and the session's delegation rules first. In the tested session, `task_name` and `message` were required. The schema says the default `fork_turns: "all"` inherits the parent's context, model, and effort. A fresh context took `fork_turns: "none"` and allowed `model` and `reasoning_effort` when authorized. Use `list_agent_models` where available for the current choices. Omit overrides for inheritance.
+
+A fresh child requested at `gpt-6.3-astra` and `low` returned the requested token. Results arrived as messages. Use `wait_agent` if you need to wait and it is available. This schema offered no read-only type or worktree option. For an enforced read-only shell, use the CLI below. Another vendor needs `spawn-worker` (see `../../references/cli-workers.md`).
 
 ### `isolate-checkout`
 
-`codex --worktree` (documented, unverified).
+For a new CLI session, add `--worktree` to the launch. In a temporary Git repository, `codex exec --worktree -s workspace-write` wrote only in the new checkout under `$CODEX_HOME/worktrees/`. It started at detached HEAD. Check the path and create a branch before committing. Give each writer separate ports and scratch paths.
 
 ### `control-agent`
 
@@ -29,7 +33,11 @@ The desktop app has scheduled tasks (documented, unverified). The Codex CLI has 
 
 ### `track-todos`
 
-`update_plan` was not in the instructions of the Codex build seen here (0.160.1), and the Codex app showed no plan list. Keep the list in the reply.
+Use `update_plan` if listed. It was absent from both the tested chat and the headless run, so keep the steps and their status in the reply. `/plan` is a separate interactive mode.
+
+### `ask-user`
+
+Use the question tool the session exposes (here `request_user_input_async`, schema seen, UI unverified), or numbered options in the reply. In a headless job return the question to the caller.
 
 ### `author-skill`
 
@@ -37,7 +45,7 @@ The desktop app has scheduled tasks (documented, unverified). The Codex CLI has 
 
 ### `find-sessions`
 
-`$CODEX_HOME/sessions/YYYY/MM/DD/rollout-*.jsonl`, filtered on `payload.cwd`. `CODEX_HOME` is `~/.codex` unless something set it. Tool calls are `function_call` and `custom_tool_call` items. `history.jsonl` in `CODEX_HOME` is not a rollout. To pick your own session out of the files, read the first user message after `session_meta`. Live sessions: `codex agents`. For `worktree-audit.sh`: `--store "${CODEX_HOME:-$HOME/.codex}/sessions"`.
+`$CODEX_HOME/sessions/YYYY/MM/DD/rollout-*.jsonl`, filtered on `payload.cwd`. `CODEX_HOME` is `~/.codex` unless something set it. Read `turn_context.payload.model` and `.effort` from the relevant turn. Tool calls are `function_call` and `custom_tool_call` items. `history.jsonl` in `CODEX_HOME` is not a rollout. Match the rollout suffix to `$CODEX_THREAD_ID` when set. Otherwise check the first user message after `session_meta`. Live sessions: `codex agents`. For `worktree-audit.sh`: `--store "${CODEX_HOME:-$HOME/.codex}/sessions"`.
 
 ### `locate`
 
@@ -49,9 +57,16 @@ Your tool list, or `codex mcp list`. Seen on 2026-10-27 with Codex 0.160.1: Code
 
 ## Start me from outside
 
-- `codex exec --skip-git-repo-check --ephemeral -s read-only -C <dir> -m <model> -c model_reasoning_effort=<level> -o <report file> "<brief>" < /dev/null`. `codex exec` runs one brief and exits. `-o <file>` writes the last message, `-s` sets the sandbox, `-m` the model, and `-c model_reasoning_effort=<level>` the effort. Ran headless from another harness's shell with `gpt-6-luna` at `low` and wrote `OK` to the report file. `-s read-only` was accepted. That it blocks edits was not tested. A seat that writes takes `-s workspace-write`. `--dangerously-bypass-approvals-and-sandbox` only when the user asked.
-- Close stdin on `codex exec`: end the command with `< /dev/null`. When stdin is not a terminal, `codex exec` prints `Reading additional input from stdin...` and waits for it to reach EOF. A background shell can leave stdin open, and then Codex does nothing: one run sat 66 minutes with a 39-byte log, and the same command with `< /dev/null` finished in 20 seconds. Reproduced with Codex 0.160.1: an open pipe on stdin ran until `timeout` killed it (exit 124) and wrote no report, while `< /dev/null` and a closed descriptor (`<&-`) both finished in about 5 seconds. A log whose only line is that message means this, not a slow model.
-- Session record: the rollouts under `find-sessions`.
+For one read-only brief, pass the prompt as a single argument and close stdin. A pipe left open waits for EOF even with a prompt.
+
+```bash
+codex exec --skip-git-repo-check --ephemeral -s read-only -C "$dir" -m "$model" \
+  -c model_reasoning_effort=low -o "$report" "$brief" < /dev/null
+```
+
+- This command ran with `gpt-6.3-astra` at `low`. The shell's `touch` in the target directory exited 1 with `Command denied by sandbox`. The file was absent. The CLI itself wrote the final answer to `-o`. Keep the ban on external writes in the brief.
+- Use `-s workspace-write` for a writer. With human approvals configured, `exec` warns that it rejects requests immediately. A request to approve `pwd` failed with `approval request failed`. Return the blocker or use an interactive session for human review. Never bypass approval or sandboxing to resolve a refusal.
+- The CLI marks `-c` deprecated but honored it here. Check the run header for the effective settings. `--ephemeral` skips saved session files. Omit it when you need the rollout under `find-sessions`.
 
 ## Surfaces
 
@@ -59,23 +74,25 @@ Your tool list, or `codex mcp list`. Seen on 2026-10-27 with Codex 0.160.1: Code
 
 ## For users
 
-- `$name` runs a skill.
+- Type `$name`. In shell prompts use single quotes to keep the dollar sign. A headless run invoked a trusted project's skill by name and picked up a user skill from its description. Both had `disable-model-invocation: true`.
 - The `skills` CLI id is `codex`. Codex reads `~/.agents/skills/` directly.
-- It may load any skill from its description.
+- For explicit invocation only, set the following in the skill's `agents/openai.yaml`. The test skill disappeared from implicit discovery and still ran by `$name`. Other pstack skills can still read its file.
+
+  ```yaml
+  policy:
+    allow_implicit_invocation: false
+  ```
 - Skills documentation: https://developers.openai.com/codex/skills
 - `$skill-creator` writes skills, `/plan` plans before edits, and the Codex app has scheduled tasks.
 
 ## Survey
 
 - **Installed.** `codex` on `PATH`.
-- **Models and efforts.** `models_cache.json` in `CODEX_HOME` (`~/.codex/models_cache.json` unless something set it) lists them: `models[].slug`, `display_name`, `supported_reasoning_levels`, and `default_reasoning_level`. `visibility` marks a model that is hidden from the picker. Running in Codex, read `spawn_agent`'s schema for the models and efforts it accepts. If you cannot tell, ask the user to paste the model names.
+- **Models and efforts.** `models_cache.json` in `CODEX_HOME` (`~/.codex/models_cache.json` unless something set it) lists them: `models[].slug`, `display_name`, `supported_reasoning_levels`, and `default_reasoning_level`. `visibility` marks a model that is hidden from the picker. For a child, use the live list under `spawn-subagent`. If you cannot tell, ask the user to paste the model names.
 - **Skill folder.** No link is needed. The `skills` CLI installs a skill for Codex into `~/.agents/skills/` itself, with nothing in `~/.codex/skills/`, so Codex reads `~/.agents/skills/` directly.
 - **Model pin.** `config.toml` in `CODEX_HOME`, and the project's `.codex/config.toml`. Seen on 2026-11-09: top-level `model` and `model_reasoning_effort`.
 - **Suited to.** pstack names no kind of work for Codex. Offer its models with no default.
-- **Not yet checked.** A Codex session with no environment, and Codex starting its own models with `spawn_agent`, were not run. Say `not verified here` for them.
 
 ## Limits
 
-- Each rollout under `find-sessions` carries a `rate_limits` record: `primary.used_percent`, `primary.window_minutes`, `primary.resets_at`, and `credits`. It is the value at the end of a turn in an earlier session, so it can be hours or days old. Use it as a hint, never as the reason to pick a model. A limit shows up as an error when a start fails, so handle it then.
-- Codex may ignore `disable-model-invocation`, so a slash-only skill can trigger on its own (unverified).
-- Codex running on its own, outside an environment, has not been run for this fork as the session you run in.
+- A rollout may include `rate_limits` with `primary.used_percent`, `primary.window_minutes`, `primary.resets_at`, and `credits`. The values can be stale. Handle a limit when a start fails.

@@ -93,7 +93,7 @@ The review read the seven cross-model skills and the current `poteto-mode` Subag
 4. **`inventory.md` records per agent:** whether it loads this user's MCP servers, whether a model can be chosen at start, and for Grok the model that ran, read from the session record. The generator reads the subagent types and their tools from the schema of the harness it runs in, because the skills only say that some read-only agent types drop MCP tools and do not say which. A rejected model is replaced only by an id in `inventory.md`. A new id is never guessed.
 5. **One absolute path everywhere:** `~/.agents/skills/select-model/SKILL.md`. `poteto-mode` and the seven skills all read it by this path and do not depend on any agent discovering it as a skill. What was observed: on this computer `~/.claude/skills/` holds symlinks into `~/.agents/skills/`, so Claude Code reaches those skills through the links. Whether it also scans `~/.agents/skills/` directly was not tested, and a generated `select-model` has no such link unless the generator makes one.
 6. **`plain-terminal.md` holds the rule for a session with no Orca:** it can start only its own models, so another vendor's seat folds into the session's own model and the reply says so in one line.
-7. Verified so far: Claude with Orca, Claude without Orca, Codex with Orca. Not run: Codex alone, and Codex spawning its own vendor.
+7. Verified so far: Claude with Orca, Claude without Orca, Codex with Orca. On 2026-12-30 a Codex worker started a native child and separate headless Codex runs worked without Orca variables.
 
 ## Work split
 

@@ -45,7 +45,7 @@ These are the `fallback-only` themes. Each one costs something real, and a skill
 4. **No event triggers.** Orca automations run on a schedule. A Slack-triggered flow becomes a scheduled run with a `--precheck` poll, plus a state file to hand the event to the run. The two Cursor-only features that needed this, the benny automation pack and `make-bot-ui`, were removed; see [`docs/removed-cursor-features.md`](./docs/removed-cursor-features.md).
 5. **No screen recording, no secret store.** Cloud-agent video becomes `orca screenshot` sequences or a local recorder. Cursor secret requests become host environment variables.
 6. **Skills-CLI installs skip `docs/` and `agents/`.** `poteto-agent` and `comment-sicko` need a separate install per agent, and links into `docs/` resolve to GitHub.
-7. **Codex ignores `disable-model-invocation`.** Slash-only skills can auto-trigger in Codex. This was reported by the inventory and is not yet verified.
+7. **Codex ignores `disable-model-invocation`.** In codex-cli 0.179.0 a skill with this field ran from its description. A second skill with `policy.allow_implicit_invocation: false` in `agents/openai.yaml` stayed out of implicit discovery and ran by `$name` (2026-12-30).
 8. **Cursor UI has no counterpart.** Custom Modes, the `/` menu attaching a skill to one message, the cloud-agent dashboard, and the Automations editor are skipped.
 
 ## poteto-mode skill and playbooks
