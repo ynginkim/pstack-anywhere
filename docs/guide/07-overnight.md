@@ -110,7 +110,7 @@ One prompt can carry a whole program, from research through execution:
 
 ## Let loops start themselves
 
-Every loop above still waits for you to start it. A scheduled run (`run-on-schedule`) removes that step. Orca triggers only on a schedule, so an event such as a new report has to be polled for, with a check that exits successfully only when there is new input. Software maintenance splits into stages that suit this well: triage a report, reproduce it, fix it, verify the fix. Two rules keep such a line trustworthy:
+Every loop above still waits for you to start it. A scheduled run (`run-on-schedule`) removes that step. Orca project schedules can use a precheck that exits successfully only when there is new input. [Orca bots](../../skills/resolve-capability/adapters/orca/references/bots.md) can wake on connected events or a deadline. Use one bot wait for a PR and end the turn. Software maintenance splits into stages that suit this well: triage a report, reproduce it, fix it, verify the fix. Two rules keep such a line trustworthy:
 
 - Every stage can stop the line. Triage can decide the report is expected behavior, repro can fail to reproduce it, and the fixer can judge the change too risky. Each of those outcomes is useful, because it keeps bad work from reaching the next stage, where it costs more to undo.
 - Every stage hands over evidence. Repro attaches screenshots and video of the broken state, and the fix attaches before-and-after proof. A human can then check that the agent fixed the right thing before reading a line of code.

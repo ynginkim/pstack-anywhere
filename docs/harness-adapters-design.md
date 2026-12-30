@@ -106,7 +106,7 @@ owns: [orca, ORCA_]
 
 The sections, in this order:
 
-1. **Detect.** A harness adapter says what in your own tool list shows that you are this product. An environment adapter has `detect.sh` and writes the same command out in prose (Orca: `env | grep '^ORCA_CLI_'`).
+1. **Detect.** A harness adapter says what in your own tool list shows that you are this product. An environment adapter has `detect.sh` and documents its signals in the adapter. See [Orca detection](../skills/resolve-capability/adapters/orca/adapter.md#detect) for the separate role check.
 2. **Capabilities.** One heading per capability the product does, named with the capability in backticks, with the mechanism and its verified state. A heading in an environment adapter starts with `Overrides.` or `Adds to.` (see Resolution) and says when the harness's own mechanism still applies.
 3. **Start me from outside.** Harnesses only. The headless command another session runs to start this product as a worker, its model and effort flags, its read-only mode, any input it needs, where the answer lands, and where its session record is. `codex exec` needs `< /dev/null`, or it waits on the open stdin.
 4. **Launching harnesses.** Environments only, as above.

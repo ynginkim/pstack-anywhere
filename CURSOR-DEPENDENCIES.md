@@ -40,9 +40,9 @@ Skills this fork rewrote by hand (`scripts/rewritten.json`) have no rows either,
 These are the `fallback-only` themes. Each one costs something real, and a skill that hits one says so in its reply.
 
 1. **MCP servers do not cross agents.** A Cursor subagent inherits the parent's MCP servers. An Orca worker loads only its own agent's MCP config. A seat that needs an MCP server (`why` investigators, `reflect` reviewers) stays a native subagent, which can cost the panel its model diversity.
-2. **No read-only worker.** Orca has no flag for Cursor's `readonly: true`. The spec forbids edits, the worker runs in `--worktree current`, and the coordinator checks `git status` after.
+2. **No read-only worker.** Orca has no flag for Cursor's `readonly: true`. Forbid edits in the brief and verify before and after `git status` evidence. A bot dispatches to a project workspace.
 3. **Grok launch flags depend on the Orca version.** Orca 1.4.237 refused both flags. The 1.4.318 `worker-start --help` lists Grok provider model ids and requires `--model` with `--effort`. Grok was unavailable for a live run on 2026-12-30.
-4. **No event triggers.** Orca automations run on a schedule. A Slack-triggered flow becomes a scheduled run with a `--precheck` poll, plus a state file to hand the event to the run. The two Cursor-only features that needed this, the benny automation pack and `make-bot-ui`, were removed; see [`docs/removed-cursor-features.md`](./docs/removed-cursor-features.md).
+4. **Events depend on the session.** Orca project schedules can use `--precheck`. Bot chats can use connected events and one-shot PR waits. See [Bots](./skills/resolve-capability/adapters/orca/references/bots.md).
 5. **No screen recording, no secret store.** Cloud-agent video becomes `orca screenshot` sequences or a local recorder. Cursor secret requests become host environment variables.
 6. **Skills-CLI installs skip `docs/` and `agents/`.** `poteto-agent` and `comment-sicko` need a separate install per agent, and links into `docs/` resolve to GitHub.
 7. **Codex ignores `disable-model-invocation`.** In codex-cli 0.179.0 a skill with this field ran from its description. A second skill with `policy.allow_implicit_invocation: false` in `agents/openai.yaml` stayed out of implicit discovery and ran by `$name` (2026-12-30).
