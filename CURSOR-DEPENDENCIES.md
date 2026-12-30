@@ -2,7 +2,7 @@
 
 Every place where upstream pstack ([`cursor/plugins/pstack`](https://github.com/cursor/plugins/tree/main/pstack)) depends on Cursor, and how this fork handles it. The rules these rows apply live in the contract, [`skills/resolve-capability/SKILL.md`](./skills/resolve-capability/SKILL.md), and in the adapters under [`skills/resolve-capability/adapters/`](./skills/resolve-capability/adapters/). This file is the checklist that proves nothing was missed.
 
-26 rows. Locations refer to the `upstream` branch.
+29 rows. Locations refer to the `upstream` branch.
 
 ## How this list stays complete
 
@@ -27,13 +27,14 @@ Skills this fork rewrote by hand (`scripts/rewritten.json`) have no rows either,
 
 | Handling | Rows |
 | --- | --- |
-| `agent-native` | 23 |
+| `agent-native` | 26 |
 | `keep` | 3 |
 
 | Category | Rows |
 | --- | --- |
-| `frontmatter` | 23 |
+| `frontmatter` | 25 |
 | `implicit` | 3 |
+| `skill-path` | 1 |
 
 ## What Orca cannot replace
 
@@ -78,7 +79,7 @@ These are the `fallback-only` themes. Each one costs something real, and a skill
 
 ## Other skills
 
-26 rows.
+29 rows.
 
 | ID | Location | Excerpt | Category | Cursor dependency | Handling | Orca handling and fallback | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -108,6 +109,9 @@ These are the `fallback-only` themes. Each one costs something real, and a skill
 | CD-645 | `skills/tdd/SKILL.md:24` | `manual reproduction command, browser automation, snapshot comparison, log assertion,` | implicit | Not a dependency: "browser automation" is a generic verification technique. | keep | No action. In Orca, `orca goto`/`orca snapshot` can serve as the browser automation. | n/a |
 | CD-666 | `skills/unslop/SKILL.md:4` | `disable-model-invocation: true` | frontmatter | Same. | agent-native | Same as above. | todo |
 | CD-667 | `skills/unslop/SKILL.md:32` | `If you're coming from traditional automation: instead of registering event handlers` | implicit | Not a dependency: "automation" appears in a quoted example of bad prose. | keep | No action. | n/a |
+| CD-668 | `skills/no-prose/SKILL.md:4` | `disable-model-invocation: true` | frontmatter | Explicit invocation only. | agent-native | See CD-586 for the Codex policy. | todo |
+| CD-669 | `skills/no-prose/SKILL.md:15` | `.cursor/rules/**` | skill-path | Assumes product-specific instruction and skill folders. | agent-native | Use `locate` for the active harness and the installed skill directory. | todo |
+| CD-670 | `skills/reframe/SKILL.md:4` | `disable-model-invocation: true` | frontmatter | Explicit invocation only. | agent-native | See CD-586 for the Codex policy. | todo |
 
 ## Subagent definitions (agents/)
 
