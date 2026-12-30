@@ -35,7 +35,7 @@ If a source is missing (no catalog, no cache), say so in `inventory.md` and keep
 
 ## 3. Ask for preferences
 
-Ask these questions, each conditional one only when it applies. Use `ask-user` as your harness adapter says. Otherwise list numbered options in plain text. Put what the survey found, as a table of products and models, in the text of the first question itself and also print it as reply text. The user sees neither your reasoning nor tool-call narration, so a table that lives only there is a missing table.
+Ask these questions, each conditional one only when it applies. Use `ask-user`, checking the current environment’s override before the harness adapter. If neither has a mechanism, list numbered options in plain text. Put what the survey found, as a table of products and models, in the text of the first question itself and also print it as reply text. The user sees neither your reasoning nor tool-call narration, so a table that lives only there is a missing table.
 
 1. **Budget.** Offer these four options with these exact labels. Name the current one on an update. Say that `large` matches the defaults.
    - `unlimited — max reasoning`

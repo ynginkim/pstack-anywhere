@@ -17,17 +17,41 @@ It is [poteto](https://x.com/poteto)'s pstack, first published in [`cursor/plugi
 npx skills add ynginkim/pstack-anywhere -g -a claude-code -a codex -a grok -s '*' -y
 ```
 
-This installs the skills for the three harnesses. Codex reads `~/.agents/skills/` directly, and Claude Code and Grok list them through links in `~/.claude/skills/` and `~/.grok/skills/`. Start a new session afterwards. Run the same command again to update, and `npx skills remove -g <name>` to remove one. A skill runs as `/name` in Claude Code and as `$name` in Codex.
+This installs the skills for the three harnesses. Codex reads `~/.agents/skills/` directly, and Claude Code and Grok list them through links in `~/.claude/skills/` and `~/.grok/skills/`. Start a new session afterwards. Run the same command again to update, and `npx skills remove -g <name>` to remove one. A skill runs as `/name` in Claude Code and as `$name` in Codex. In testing, codex-cli 0.179.0 also matched a description despite `disable-model-invocation`. The [Codex adapter](./skills/resolve-capability/adapters/codex/adapter.md#for-users) shows how to require explicit invocation.
 
-Inside Orca, install and update this way instead:
+For a normal Orca workspace, install and update with this command. For an [Orca bot](#install-for-an-orca-bot), use its own skill folder instead.
 
 ```bash
 env -u CLAUDE_CONFIG_DIR npx skills add ynginkim/pstack-anywhere -g -a claude-code -a codex -a grok -s '*' -y
 ```
 
-When Orca starts Claude Code under one of its accounts, it sets `CLAUDE_CONFIG_DIR` to that account's profile, and every command run from the session inherits it. With it set, the `skills` CLI (as of 1.7.4) writes links in `~/.claude/skills/` that point nowhere, and Claude Code stops listing the skills ([vercel-labs/skills#456](https://github.com/vercel-labs/skills/issues/456)). Codex and Grok still see them. `find ~/.claude/skills -maxdepth 1 -type l ! -exec test -e {} \; -print` lists the broken links, and the command above repairs them.
+When Orca starts Claude Code under a managed account, it can set `CLAUDE_CONFIG_DIR` to that account's profile, and every command run from the session inherits it. With it set, the `skills` CLI (as of 1.7.4) writes links in `~/.claude/skills/` that point nowhere, and Claude Code stops listing the skills ([vercel-labs/skills#456](https://github.com/vercel-labs/skills/issues/456)). Codex and Grok still see them. `find ~/.claude/skills -maxdepth 1 -type l ! -exec test -e {} \; -print` lists the broken links, and the command above repairs them.
 
 The `agents/` files are not installed by the `skills` CLI. `poteto-mode` and `no-comments` carry what they need and work without them.
+
+### Install for an Orca bot
+
+From the root of a trusted pstack checkout **outside** the bot home, set `bot_home` to the existing bot folder. Run this in Bash as the owner for a first install. It checks every committed skill name for conflicts before extracting anything.
+
+```bash
+bot_home="$HOME/.orca/bots/<bot-folder>"
+(
+  set -eo pipefail
+  git ls-tree -z --name-only HEAD:skills | while IFS= read -r -d '' name; do
+    target="$bot_home/skills/$name"
+    if [[ -e "$target" || -L "$target" ]]; then
+      printf 'Already installed or occupied: %s\n' "$target" >&2
+      exit 1
+    fi
+  done
+  git archive HEAD skills | tar -xk -C "$bot_home"
+  test -r "$bot_home/skills/poteto-mode/../resolve-capability/SKILL.md"
+)
+```
+
+Keep all the skills together in `<bot home>/skills/<name>/`. Leave Orca's `.claude/skills` link alone. A global install is optional. The generated `select-model` can be the only skill in `~/.agents/skills/`. Use its absolute fallback for `resolve-capability` or read that skill next to the bot's `poteto-mode`. For an update, compare the export with the installed folders first and replace only your pstack copies. Keep the bot's other skills.
+
+In a new bot chat, try "Read `skills/poteto-mode/SKILL.md` and use it to plan a fix in my registered project. Stop before editing." This works as a file instruction even when the chat has no skill picker. Name the project if the bot handles several. The bot coordinates repository workers and wakes on their reports. It asks in chat when you start the turn here, uses Items for decisions when woken or when you are away, and uses bot automations for PR waits. Keep clones, dependencies and build output out of its home. The [bot procedure](./skills/resolve-capability/adapters/orca/references/bots.md) includes a worker command for a one-time PR check.
 
 ## Get started
 
@@ -43,11 +67,12 @@ Out of the box, with no `select-model`, `poteto-mode` keeps every seat on the ha
 | Place | What it gives |
 | --- | --- |
 | A terminal, with Claude Code, Codex, or Grok | Each product's own subagents, and the other products' CLIs started headless from the shell. |
-| Orca | The same terminals, plus supervised workers on any installed agent, durable runs, schedules, and remote environments. |
+| Orca workspace | Supervised workers on installed agents, durable runs, schedules, and remote environments. |
+| [Orca bot chat](#install-for-an-orca-bot) | A coordinator that assigns project work to workers, asks in chat or through Items, and wakes on reports and connected events. |
 | The Claude desktop app (Code tab) | Claude Code with parallel sessions and optional worktrees. A shell, and no Orca. |
 | The ChatGPT desktop app (Codex) | Codex with subagents, worktrees, and scheduled tasks. A shell, and no Orca. |
 
-Only the first two places have been run end to end here. In the Claude desktop app, `/poteto-mode` ran and showed its plan. In the ChatGPT desktop app, `$poteto-mode` ran, and the plan list did not appear. Everything else about the two apps is described from their documentation and from the same CLIs.
+Terminals and Orca workspaces have run end to end here. On Linux, a Claude bot dispatched a Codex worker, received its report without polling, showed two setup questions and read a merged PR without changing its home. Bot installation was tested in a temporary copy. Item decisions, Codex bot prompts and automation wakes still need live verification. In the Claude desktop app, `/poteto-mode` ran and showed its plan. In the ChatGPT desktop app, `$poteto-mode` ran, and the plan list did not appear. Everything else about the two apps is described from their documentation and from the same CLIs.
 
 ## Usage
 

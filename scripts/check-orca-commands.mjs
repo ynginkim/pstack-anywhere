@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Fails when this repo's own docs or skills name an `orca` command or flag that the
-// snapshotted Orca schema (orca/agent-context.json) does not have.
+// snapshot and the verified additions below do not have.
 // Usage: node scripts/check-orca-commands.mjs
 
 import { execFileSync } from 'node:child_process'
@@ -13,6 +13,44 @@ const schema = JSON.parse(readFileSync(join(root, 'orca/agent-context.json'), 'u
 const commands = new Map()
 for (const c of schema.commands) {
   for (const name of [c.command, ...(c.aliases ?? [])]) commands.set([name].flat().join(' '), new Set(c.flags))
+}
+
+const version = readFileSync(join(root, 'orca/VERSION'), 'utf8').trim()
+// Remove this bridge when upstream-orca includes the 1.4.318 agent-context changes.
+if (version === '1.4.237') {
+  const additions = {
+    'agent installed': ['json'],
+    'agent models': ['agent', 'json', 'worktree'],
+    'agent show': ['json'],
+    'orchestration worker-start': ['item', 'spec-file'],
+    'orchestration send': ['item', 'body-file'],
+    'orchestration task-update': ['note'],
+    'automations create': ['bot', 'item', 'on', 'once', 'by', 'runs-in'],
+    'automations trigger-options': ['bot', 'json', 'source'],
+    'automations watch-pr': ['bot', 'prompt', 'by', 'for', 'json'],
+    'bot asks': ['environment', 'json'],
+    'bot connectors': ['offer'],
+    'bot list': [],
+    'bot reply': ['text', 'file'],
+  }
+  for (const [name, flags] of Object.entries(additions)) {
+    commands.set(name, new Set([...(commands.get(name) ?? []), ...flags]))
+  }
+}
+
+// Listed by 1.4.318 --help but absent from agent-context. Let the snapshot take
+// over each command, including its allowed flags, as soon as it appears.
+const helpOnly = {
+  'bot item add': ['title', 'done-means'],
+  'bot item comment': ['text', 'file'],
+  'bot item done': [],
+  'bot item link': [],
+  'bot item set': ['status', 'comment', 'ask', 'option', 'recommended', 'note', 'expected-version'],
+  'bot item show': [],
+  'bot work list': [],
+}
+for (const [name, flags] of Object.entries(helpOnly)) {
+  if (!commands.has(name)) commands.set(name, new Set(flags))
 }
 
 const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '*.md', '*.sh', '*.mjs', '*.ts'], { cwd: root, encoding: 'utf8' })
@@ -55,9 +93,10 @@ for (const file of files) {
   })
 }
 
+const source = version === '1.4.237' ? '1.4.237 with 1.4.318 additions' : version
 if (problems.length) {
-  console.error(`${problems.length} orca reference(s) do not match orca ${readFileSync(join(root, 'orca/VERSION'), 'utf8').trim()}:`)
+  console.error(`${problems.length} orca reference(s) do not match orca ${source}:`)
   for (const p of problems) console.error(`  ${p}`)
   process.exit(1)
 }
-console.log(`ok: ${checked} orca invocation(s) match the snapshotted schema`)
+console.log(`ok: ${checked} orca invocation(s) match Orca ${source}`)

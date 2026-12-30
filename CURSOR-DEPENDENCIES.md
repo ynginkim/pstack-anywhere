@@ -2,7 +2,7 @@
 
 Every place where upstream pstack ([`cursor/plugins/pstack`](https://github.com/cursor/plugins/tree/main/pstack)) depends on Cursor, and how this fork handles it. The rules these rows apply live in the contract, [`skills/resolve-capability/SKILL.md`](./skills/resolve-capability/SKILL.md), and in the adapters under [`skills/resolve-capability/adapters/`](./skills/resolve-capability/adapters/). This file is the checklist that proves nothing was missed.
 
-26 rows. Locations refer to the `upstream` branch.
+29 rows. Locations refer to the `upstream` branch.
 
 ## How this list stays complete
 
@@ -27,25 +27,26 @@ Skills this fork rewrote by hand (`scripts/rewritten.json`) have no rows either,
 
 | Handling | Rows |
 | --- | --- |
-| `agent-native` | 23 |
+| `agent-native` | 26 |
 | `keep` | 3 |
 
 | Category | Rows |
 | --- | --- |
-| `frontmatter` | 23 |
+| `frontmatter` | 25 |
 | `implicit` | 3 |
+| `skill-path` | 1 |
 
 ## What Orca cannot replace
 
 These are the `fallback-only` themes. Each one costs something real, and a skill that hits one says so in its reply.
 
 1. **MCP servers do not cross agents.** A Cursor subagent inherits the parent's MCP servers. An Orca worker loads only its own agent's MCP config. A seat that needs an MCP server (`why` investigators, `reflect` reviewers) stays a native subagent, which can cost the panel its model diversity.
-2. **No read-only worker.** Orca has no flag for Cursor's `readonly: true`. The spec forbids edits, the worker runs in `--worktree current`, and the coordinator checks `git status` after.
-3. **Orca refuses `--model` and `--effort` for Grok.** Checked 2026-10-23 on Orca 1.4.237: `worker-start --agent grok --model grok-4.7 --effort medium` exits 1 with `Agent grok does not support launch-time model selection`. A Grok worker started with `--agent grok` alone runs the model in `~/.grok/config.toml`, and `worker-show` reports `launch.effective` as null. Read the model that ran from the Grok session record.
-4. **No event triggers.** Orca automations run on a schedule. A Slack-triggered flow becomes a scheduled run with a `--precheck` poll, plus a state file to hand the event to the run. The two Cursor-only features that needed this, the benny automation pack and `make-bot-ui`, were removed; see [`docs/removed-cursor-features.md`](./docs/removed-cursor-features.md).
+2. **No read-only worker.** Orca has no flag for Cursor's `readonly: true`. Forbid edits in the brief and verify before and after `git status` evidence. A bot dispatches to a project workspace.
+3. **Grok launch flags depend on the Orca version.** Orca 1.4.237 refused both flags. The 1.4.318 `worker-start --help` lists Grok provider model ids and requires `--model` with `--effort`. Grok was unavailable for a live run on 2026-12-30.
+4. **Events depend on the session.** Orca project schedules can use `--precheck`. Bot chats can use connected events and one-shot PR waits. See [Bots](./skills/resolve-capability/adapters/orca/references/bots.md).
 5. **No screen recording, no secret store.** Cloud-agent video becomes `orca screenshot` sequences or a local recorder. Cursor secret requests become host environment variables.
 6. **Skills-CLI installs skip `docs/` and `agents/`.** `poteto-agent` and `comment-sicko` need a separate install per agent, and links into `docs/` resolve to GitHub.
-7. **Codex ignores `disable-model-invocation`.** Slash-only skills can auto-trigger in Codex. This was reported by the inventory and is not yet verified.
+7. **Codex ignores `disable-model-invocation`.** In codex-cli 0.179.0 a skill with this field ran from its description. A second skill with `policy.allow_implicit_invocation: false` in `agents/openai.yaml` stayed out of implicit discovery and ran by `$name` (2026-12-30).
 8. **Cursor UI has no counterpart.** Custom Modes, the `/` menu attaching a skill to one message, the cloud-agent dashboard, and the Automations editor are skipped.
 
 ## poteto-mode skill and playbooks
@@ -78,7 +79,7 @@ These are the `fallback-only` themes. Each one costs something real, and a skill
 
 ## Other skills
 
-26 rows.
+29 rows.
 
 | ID | Location | Excerpt | Category | Cursor dependency | Handling | Orca handling and fallback | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -108,6 +109,9 @@ These are the `fallback-only` themes. Each one costs something real, and a skill
 | CD-645 | `skills/tdd/SKILL.md:24` | `manual reproduction command, browser automation, snapshot comparison, log assertion,` | implicit | Not a dependency: "browser automation" is a generic verification technique. | keep | No action. In Orca, `orca goto`/`orca snapshot` can serve as the browser automation. | n/a |
 | CD-666 | `skills/unslop/SKILL.md:4` | `disable-model-invocation: true` | frontmatter | Same. | agent-native | Same as above. | todo |
 | CD-667 | `skills/unslop/SKILL.md:32` | `If you're coming from traditional automation: instead of registering event handlers` | implicit | Not a dependency: "automation" appears in a quoted example of bad prose. | keep | No action. | n/a |
+| CD-668 | `skills/no-prose/SKILL.md:4` | `disable-model-invocation: true` | frontmatter | Explicit invocation only. | agent-native | See CD-586 for the Codex policy. | todo |
+| CD-669 | `skills/no-prose/SKILL.md:15` | `.cursor/rules/**` | skill-path | Assumes product-specific instruction and skill folders. | agent-native | Use `locate` for the active harness and the installed skill directory. | todo |
+| CD-670 | `skills/reframe/SKILL.md:4` | `disable-model-invocation: true` | frontmatter | Explicit invocation only. | agent-native | See CD-586 for the Codex policy. | todo |
 
 ## Subagent definitions (agents/)
 
