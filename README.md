@@ -41,7 +41,7 @@ test -r "$bot_home/skills/poteto-mode/../resolve-capability/SKILL.md"
 
 Keep all the skills together in `<bot home>/skills/<name>/`. Leave Orca's `.claude/skills` link alone. A global install is optional. The generated `select-model` can be the only skill in `~/.agents/skills/`. Use its absolute fallback for `resolve-capability` or read that skill next to the bot's `poteto-mode`. For an update, compare the export with the installed folders first and replace only your pstack copies. Keep the bot's other skills.
 
-In a new bot chat, try "Read `skills/poteto-mode/SKILL.md` and use it to plan a fix in my registered project. Stop before editing." This works as a file instruction even when the chat has no skill picker. Name the project if the bot handles several. The bot coordinates repository workers and wakes on their reports. It uses Items for owner decisions and bot automations for PR waits. Keep clones, dependencies and build output out of its home. The [bot procedure](./skills/resolve-capability/adapters/orca/references/bots.md) includes a worker command for a one-time PR check.
+In a new bot chat, try "Read `skills/poteto-mode/SKILL.md` and use it to plan a fix in my registered project. Stop before editing." This works as a file instruction even when the chat has no skill picker. Name the project if the bot handles several. The bot coordinates repository workers and wakes on their reports. It asks in chat when you start the turn here, uses Items for decisions when woken or when you are away, and uses bot automations for PR waits. Keep clones, dependencies and build output out of its home. The [bot procedure](./skills/resolve-capability/adapters/orca/references/bots.md) includes a worker command for a one-time PR check.
 
 ## Get started
 
@@ -58,11 +58,11 @@ Out of the box, with no `select-model`, `poteto-mode` keeps every seat on the ha
 | --- | --- |
 | A terminal, with Claude Code, Codex, or Grok | Each product's own subagents, and the other products' CLIs started headless from the shell. |
 | Orca workspace | Supervised workers on installed agents, durable runs, schedules, and remote environments. |
-| [Orca bot chat](#install-for-an-orca-bot) | A coordinator that assigns project work to workers, asks through Items, and wakes on reports and connected events. |
+| [Orca bot chat](#install-for-an-orca-bot) | A coordinator that assigns project work to workers, asks in chat or through Items, and wakes on reports and connected events. |
 | The Claude desktop app (Code tab) | Claude Code with parallel sessions and optional worktrees. A shell, and no Orca. |
 | The ChatGPT desktop app (Codex) | Codex with subagents, worktrees, and scheduled tasks. A shell, and no Orca. |
 
-Terminals and Orca workspaces have run end to end here. A bot dispatched a Codex worker on Linux. Bot skill installation was tested in a temporary copy. Live bot decisions and automations still need verification. In the Claude desktop app, `/poteto-mode` ran and showed its plan. In the ChatGPT desktop app, `$poteto-mode` ran, and the plan list did not appear. Everything else about the two apps is described from their documentation and from the same CLIs.
+Terminals and Orca workspaces have run end to end here. On Linux, a Claude bot dispatched a Codex worker, received its report without polling, showed two setup questions and read a merged PR without changing its home. Bot installation was tested in a temporary copy. Item decisions, Codex bot prompts and automation wakes still need live verification. In the Claude desktop app, `/poteto-mode` ran and showed its plan. In the ChatGPT desktop app, `$poteto-mode` ran, and the plan list did not appear. Everything else about the two apps is described from their documentation and from the same CLIs.
 
 ## Usage
 

@@ -4,7 +4,7 @@ Use this procedure when Orca identifies you as the bot. It follows the 1.4.318 b
 
 ## Lead the playbook
 
-You own the request, plan, Item, decisions, evidence review and final reply. Unless your live bot instructions and `SOUL.md` allow otherwise, give **all repository work** to supervised Orca workers. That includes looking around with `ls`, reading files, Git history, reproduction, scripts, edits, tests and verification. In a repository step, "do it yourself" means require the assigned worker to do it directly. A vague bug gets an investigation. Never substitute a local subagent or headless CLI for that dispatch.
+You own the request, plan, Item, decisions, evidence review and final reply. Unless `SOUL.md` says otherwise, give repository code work to supervised Orca workers. That includes looking around with `ls`, reading files, Git history, reproduction, scripts, edits, tests and verification. In a repository step, "do it yourself" means require the assigned worker to do it directly. Handle small, clear file edits and renames directly in a folder the owner names, without a repo lookup, unless a live worker is editing those files. A vague bug gets an investigation. Never substitute a local subagent or headless CLI for that dispatch.
 
 Keep the home for notes and installed skills. Never clone there, create a checkout there, install dependencies there or leave build output there. Keep current work on Items, and plan files and decision trails in the contract's `durable-store`. Keep scratch reports outside the home and repository. Use your own skills and quick service lookups directly. For GitHub, give `gh` the explicit repository or PR URL.
 
@@ -23,13 +23,13 @@ Report what started in one line and end the turn. On a wake, check the Item befo
 
 ## Ask the owner
 
-For either harness, use the Item for an owner decision. Read `orca bot item show <n>`, then use its version when the change depends on what you read.
+For either harness, use its question tool or a numbered list when the owner started this turn by writing in this Orca chat. For mail, automation, Slack or GitHub wakes, or when the owner is away, use the Item. Read `orca bot item show <n>`, then use its version when the change depends on what you read.
 
 ```text
 orca bot item set <n> --expected-version <version> --status needs-you --comment '<context>' --ask '<short question?>' --option '<first choice>' --option '<second choice>' --recommended 1
 ```
 
-Use a question under 140 characters ending in a question mark. Omit the choices and recommendation for an open question. New questions replace unanswered ones. End the turn and resume on Item mail. For a worker question, preserve the message id and reply to it after the decision. Do not open the harness's local question UI or repeat a question Orca already posted.
+Use a question under 140 characters ending in a question mark. Omit the choices and recommendation for an open question. New questions replace unanswered ones. End the turn and resume on Item mail. For a worker question, preserve the message id and reply to it after the decision. Do not repeat a question Orca already posted.
 
 Reply where Orca says the request came from. At the issue, PR or thread that woke you, use your final message or `orca bot reply`. This replaces the playbook's direct review-comment command there. Do not let a worker post there as the owner. Approve, request changes or merge only when the owner asks. Answer Item mail on the Item. When nothing else needs a reply, end with `NO_REPLY`. Attach requested reports with `--file` on an Item comment or bot reply. Keep local paths internal.
 

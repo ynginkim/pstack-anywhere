@@ -25,7 +25,7 @@ The Linux terminal and chat both set `ORCA_CLI_BIN_DIR`, `ORCA_CLI_COMMAND` and 
 
 ### `spawn-subagent`
 
-Overrides. In a bot chat, [dispatch repository steps](references/bots.md#lead-the-playbook) even for same-model or read-only seats. In a dispatch, follow its limits on delegation. Otherwise use the harness for local research and Orca workers for supervised work and parallel code changes.
+Overrides. In a bot chat, follow [the delegation rules and local edit exception](references/bots.md#lead-the-playbook), even for same-model or read-only seats. In a dispatch, follow its limits on delegation. Otherwise use the harness for local research and Orca workers for supervised work and parallel code changes.
 
 ### `isolate-checkout`
 
@@ -53,7 +53,7 @@ Overrides. In a bot chat use [bot automations](references/bots.md#run-an-autonom
 
 ### `ask-user`
 
-Overrides. A dispatched worker runs its preamble's `orca orchestration ask` and ends the turn. A bot uses the Item's [owner decision](references/bots.md#ask-the-owner) for either harness. Other sessions use the harness mechanism.
+Overrides. A dispatched worker runs its preamble's `orca orchestration ask` and ends the turn. In a bot chat, use the harness question tool or numbered choices when the owner started this turn with a message here. Use [the Item](references/bots.md#ask-the-owner) for mail, automation, Slack or GitHub wakes, or whenever the owner is away. Other sessions use the harness mechanism.
 
 ### `use-forge`
 
@@ -73,7 +73,7 @@ Overrides. Orca's browser: `orca goto`, `snapshot`, `click`, `fill`, `screenshot
 
 ## Launching harnesses
 
-Read [Workers](references/workers.md) before planning a launch. In bot chats both Codex and Claude Code route owner decisions to the Item. Skip native question prompts such as `AskUserQuestion`. The adapter id `claude-code` maps to Orca's `claude`. The ids `codex` and `grok` stay the same.
+Read [Workers](references/workers.md) before planning a launch. The adapter id `claude-code` maps to Orca's `claude`. The ids `codex` and `grok` stay the same.
 
 Read installed agent ids from `orca agent installed --json | jq -r '.result.agents[].id'`. Use `orca agent models --json` for models on the execution host. Add `--worktree <selector>` to the model query for a particular workspace. Both examples below ran on 1.4.318. The first flattens the array of agents into one row per model. The second selects one agent and returns an object under `result`.
 
@@ -128,6 +128,7 @@ Replaces the contract's form for a worktree Orca manages: `orca worktree rm --wo
 
 ## Survey
 
+- **Setup questions.** If this session is in Orca, follow [Detect](#detect) and the [question rule](#ask-user).
 - **Installed.** Check `orca` on `PATH`. A shell outside Orca can survey a reachable runtime. This alone does not make the shell an Orca session.
 - **Data folder.** Use `ORCA_USER_DATA_PATH` if set. The observed defaults were `~/.config/orca` on Linux and `~/Library/Application Support/orca` on macOS. The survey needs no internal data files.
 - **What can run.** Use the installed list and public model queries under Launching harnesses. Record the origin, ids, aliases, efforts, and any difference between this catalog and the harness's own list. Confirm launch separately.
