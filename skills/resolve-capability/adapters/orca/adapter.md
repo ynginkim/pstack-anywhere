@@ -75,7 +75,7 @@ Overrides. Orca's browser: `orca goto`, `snapshot`, `click`, `fill`, `screenshot
 
 Read [Workers](references/workers.md) before planning a launch. In bot chats both Codex and Claude Code route owner decisions to the Item. Skip native question prompts such as `AskUserQuestion`. The adapter id `claude-code` maps to Orca's `claude`. The ids `codex` and `grok` stay the same.
 
-Use `orca agent installed --json` for installed agents and `orca agent models --json` for models on the execution host. Add `--worktree <selector>` to query a particular workspace. These two queries ran on 1.4.318. The first returns one row per model. The second selects one agent and returns an object under `result` instead of an array.
+Read installed agent ids from `orca agent installed --json | jq -r '.result.agents[].id'`. Use `orca agent models --json` for models on the execution host. Add `--worktree <selector>` to the model query for a particular workspace. Both examples below ran on 1.4.318. The first flattens the array of agents into one row per model. The second selects one agent and returns an object under `result`.
 
 ```bash
 orca agent models --json | jq -r '.result[] | .agent as $a | .models[] | [$a, .id, (.resolvedModel // .id), ([.efforts[]?.value] | join(","))] | @tsv'
@@ -84,7 +84,7 @@ orca agent models --agent codex --json | jq '.result | {agent, origin, models}'
 
 Use the listed `id` for launch. `resolvedModel` can identify an alias's target. Catalog entries do not prove launch or effort support. When a CLI lacks this command, survey the installed harnesses and report the missing catalog. Never guess an id.
 
-Use the user's requested model or recorded preference when allowed by the live guide. Otherwise inherit the default. For `auto` or `inherit-parent`, omit both flags. Effort requires a model. Neither flag combines with `--terminal`.
+Use the agent the user named. Otherwise use your own agent on the same host and ask before choosing on a different host. The 1.4.318 orchestration guide says to add `--model` only when the user named a model. If another agent provides it, use that agent. For `auto` or `inherit-parent`, omit both flags. Effort requires a model. Neither flag combines with `--terminal`.
 
 | Agent | `--model` | `--effort` |
 | --- | --- | --- |
@@ -92,7 +92,7 @@ Use the user's requested model or recorded preference when allowed by the live g
 | omp | Role or selector such as `@worker` or `provider/model:level` | Thinking level |
 | pi | `provider/id` | Maps to `--thinking` with off, minimal, low, medium, high, xhigh, or max |
 | dsh | Provider/model or bare id in Chat mode only | Optional in Chat mode |
-| opencode | Existing worktree, verified host CLI and available model | none, minimal, low, medium, high, xhigh, max, or default. A terminal needs OpenCode 2.x for non-default effort |
+| opencode, opencode2 | Existing worktree, verified host CLI and available model | none, minimal, low, medium, high, xhigh, max, or default. A terminal needs OpenCode 2.x for non-default effort |
 | Other agents, including zcode | Own config | Omit |
 
 The table comes from `orca orchestration worker-start --help` on 1.4.318. A bot dispatched a Codex worker here. Its preamble, `worker-show` settings and rollout agreed on model and effort. The other launches are unverified on this version. Grok was absent. The refusal of Grok overrides and of `haiku` at low effort on 1.4.237 are historical results. Check the installed version and the receipt before choosing a fallback. Never retry a failed start by changing flags on your own.

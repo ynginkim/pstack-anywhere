@@ -9,7 +9,7 @@ You own the request, plan, Item, decisions, evidence review and final reply. Unl
 Keep the home for notes and installed skills. Never clone there, create a checkout there, install dependencies there or leave build output there. Keep current work on Items, and plan files and decision trails in the contract's `durable-store`. Keep scratch reports outside the home and repository. Use your own skills and quick service lookups directly. For GitHub, give `gh` the explicit repository or PR URL.
 
 1. Use the existing Item or create one per commitment with `orca bot item add --title '<work>' --done-means '<observable result>'`. Check `orca repo list`, `orca worktree ps` and `orca bot work list`. Check `orca bot list` before asking which project the owner means.
-2. Continue your own worker on the same work, even after settlement, using `orca orchestration send --to dispatch:<id> --subject '<task>' --body '<brief>'`. For an eligible local follow-up include `--item <n>`. Never rebind it to another Item. For a requested existing workspace or PR with no worker to continue, use `--worktree <selector>` and omit `--repo` and other creation flags.
+2. Continue your own worker on the same work, even after settlement, using `orca orchestration send --to dispatch:<id> --subject '<task>' --body '<brief>'`. Pass `--item <n>` on a follow-up only for a finished local worker with no Item or the same open Item. Never rebind it to another Item. For a requested existing workspace or PR with no worker to continue, use `--worktree <selector>` and omit `--repo` and other creation flags.
 3. For fresh Git work, follow the placement reference in [Workers](workers.md). Check `orca host list --json` and `orca project setups --environment local --json` plus the paired servers as directed there. A new child needs a registered, ready Git project and its host's `repoId`. If none is usable, report why and have the owner register or finish setting up the project. Never fall back to the bot's `current`.
 4. Link every local worker, reviewers included, with `--item <n>`. For a paired server use `--on <server>` instead of `--environment local`, omit `--item` and link the dispatch on the Item afterward. For a fresh local worker use the following form.
 
@@ -41,7 +41,7 @@ Reply where Orca says the request came from. At the issue, PR or thread that wok
 
 ## Wait for a pull request
 
-The bundled `watch-pr` installs dependencies beside its launcher. Never run it in the bot's installation, even with `--help`. For a snapshot have the worker run this from its checkout.
+This procedure replaces the direct launcher and polling in Babysit step 6. The bundled `watch-pr` installs dependencies beside its launcher. Never run it in the bot's installation, even with `--help`. For a snapshot have the worker run this from its checkout.
 
 ```text
 sh <pstack>/resolve-capability/adapters/orca/pr-status.sh --owner <owner> --repo <repo> --pr <number>
