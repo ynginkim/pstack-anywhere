@@ -17,7 +17,7 @@ The environment check accepts a nonempty `ORCA_CLI_BIN_DIR`, `ORCA_CLI_COMMAND` 
 2. Orca's live instruction that you are a bot makes this a [bot chat](references/bots.md). Read that file now. **Orca's bot rules take precedence over conflicting pstack instructions.**
 3. Otherwise run `sh <pstack>/resolve-capability/adapters/orca/detect.sh --surface`. A `bot` result also requires the bot reference. For `chat` or `terminal`, use [Workers](references/workers.md) for supervised work. On `unknown`, check the live instructions before assuming a mailbox.
 
-The probe uses the exit status of `orca bot asks --json` and discards its private output. On 1.4.318 this bot-only command rejected both a dispatched chat and an Orca terminal. A CLI error cannot rule out a bot. The positive case still needs a live bot test.
+The probe runs `orca bot asks --environment local --json` without showing any asks. On 1.4.318 the command succeeded in a Claude bot chat and explicitly rejected a dispatched chat and an Orca terminal. Only that rejection allows a chat or terminal result. A timeout, missing CLI, unavailable timer or other error gives `unknown`. Confirm the role before acting.
 
 The Linux terminal and chat both set `ORCA_CLI_BIN_DIR`, `ORCA_CLI_COMMAND` and `ORCA_TERMINAL_HANDLE`. Only the chat had `ORCA_STRUCTURED_SESSION=1` and `ORCA_AGENT_SESSION_ID` here. Its `orca status --json` returned `result.caller.orcaSessionId`. Both the coordinator bot and its child appeared as `kind: chat` in `orca agent show <session-id> --json`. Neither the session id nor the working directory identifies a bot by itself.
 
