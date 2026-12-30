@@ -26,10 +26,12 @@ const GLOBAL_LINK_DIRS = [GLOBAL_SKILLS, path.join(HOME, '.claude/skills'), path
 // Kept, not deleted, because the skills CLI records it as the install source.
 const HEAD_EXPORT = path.join(HOME, '.cache/verify-pstack/head-export')
 const ORCA = process.env.ORCA_CLI_COMMAND || 'orca'
-const ORCA_DATA = process.env.ORCA_USER_DATA_PATH || path.join(HOME, 'Library/Application Support/orca')
+const ORCA_DATA = process.env.ORCA_USER_DATA_PATH || (process.platform === 'linux'
+  ? path.join(process.env.XDG_CONFIG_HOME || path.join(HOME, '.config'), 'orca')
+  : path.join(HOME, 'Library/Application Support/orca'))
 const STALE_LOCK_MS = 2 * 3600 * 1000
 const WORKER_PREAMBLE = 'You are working inside Orca, a multi-agent IDE. You are a dispatched worker.'
-// Same models as the earlier recorded runs, at the lowest effort each offers. Orca refuses both flags for Grok.
+// Same models as the earlier recorded runs, at the lowest effort each offers.
 const DEFAULTS = { claude: { model: 'sonnet', effort: 'low' }, codex: { model: 'gpt-6.1-sol', effort: 'low' }, grok: {} }
 
 const die = (msg, code = 1) => {
@@ -416,7 +418,7 @@ const claudeProjectDirs = (cwd, extra = []) =>
   [...new Set([...extra, process.env.CLAUDE_CONFIG_DIR, path.join(HOME, '.claude')].filter(Boolean))].map((d) => path.join(d, 'projects', cwd.replace(/[^a-zA-Z0-9]/g, '-')))
 
 function codexRolloutFiles(sinceMs, extra = []) {
-  // An Orca terminal sets CODEX_HOME to an account home, so the same folder can come up twice.
+  // An Orca terminal can set CODEX_HOME to an account home, so the same folder can come up twice.
   const homes = [...extra, process.env.CODEX_HOME, path.join(HOME, '.codex')].filter(Boolean)
   const accounts = path.join(ORCA_DATA, 'codex-accounts')
   if (exists(accounts)) for (const a of fs.readdirSync(accounts)) homes.push(path.join(accounts, a, 'home'))
@@ -995,8 +997,9 @@ function launch(args) {
   if (!DEFAULTS[agent]) die('--agent is claude, codex, or grok')
   if (!['chat', 'terminal', 'plain', 'headless'].includes(surface)) die('--surface is chat, terminal, plain, or headless')
   if (ORCA_FREE[surface] && !ORCA_FREE[surface][agent]) die(`no ${surface} recipe for ${agent}. ${surface} runs claude or codex`)
-  if (!ORCA_FREE[surface] && opt.effort && opt.effort !== 'default' && opt.model === 'default') die('Orca takes --effort only with --model')
-  if (agent === 'grok' && (opt.model || opt.effort)) die('Orca refuses --model and --effort for grok. Launch without them and read the model from the record')
+  const model = opt.model === 'default' ? null : (opt.model ?? DEFAULTS[agent].model ?? null)
+  const effort = opt.effort === 'default' ? null : (opt.effort ?? DEFAULTS[agent].effort ?? null)
+  if (!ORCA_FREE[surface] && effort && !model) die('Orca takes --effort only with --model')
   if (opt['keep-orca-cli'] && surface !== 'plain') die('--keep-orca-cli is for --surface plain')
   if (!opt.prompt) die('--prompt is required')
   const me = owner()
@@ -1020,9 +1023,8 @@ function launch(args) {
     owner: me,
     agent,
     surface,
-    // `default` leaves the flag off, so the agent runs on its own setting.
-    model: opt.model === 'default' ? null : (opt.model ?? DEFAULTS[agent].model ?? null),
-    effort: opt.effort === 'default' ? null : (opt.effort ?? DEFAULTS[agent].effort ?? null),
+    model,
+    effort,
     prompt,
     fakehome: opt.fakehome ?? null,
     keep_orca_cli: Boolean(opt['keep-orca-cli']),
