@@ -10,8 +10,9 @@ This repo started as a mirror of Cursor's pstack and is now a fork whose skills,
 
 Never copy Cursor's files or an Orca snapshot onto `main` directly. That erases the edits.
 
-Five checks guard `main` (`.github/workflows/check.yml`):
+The following checks guard `main` in `.github/workflows/check.yml`.
 
+- `node --test scripts/*.test.mjs` tests the repository checks and verification helpers, including bot detection, snapshot upgrades and PR queries. The PR query test needs Bun.
 - `node scripts/check-orca-commands.mjs` checks commands and flags against the snapshot, a temporary supplement for 1.4.237, and commands verified only through CLI help.
 - `node scripts/lint-rewritten.mjs` fails when Cursor wording or a product name comes back into a rewritten skill or playbook.
 - `node scripts/check-ownership.mjs` fails when a product's name or tool appears outside its own adapter under `skills/resolve-capability/adapters/`, or when an adapter breaks the contract's shape.
