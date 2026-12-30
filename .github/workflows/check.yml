@@ -12,6 +12,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
       - name: Test repository checks and verification helpers
         run: node --test scripts/*.test.mjs
       - name: Check Orca commands and flags
@@ -22,6 +23,5 @@ jobs:
         run: node scripts/check-ownership.mjs
       - name: CURSOR-DEPENDENCIES.md holds no row for a rewritten path and its counts are current
         run: node scripts/prune-cursor-deps.mjs --check
-      - uses: oven-sh/setup-bun@v2
       - name: The bundled scripts pass their tests
         run: cd skills/poteto-mode/scripts && bun install --frozen-lockfile && bun run test
