@@ -12,7 +12,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Every orca command we reference exists in the snapshotted Orca
+      - name: Test repository checks and verification helpers
+        run: node --test scripts/*.test.mjs
+      - name: Check Orca commands and flags
         run: node scripts/check-orca-commands.mjs
       - name: Hand-rewritten skills carry no Cursor wording, and the contract names no product
         run: node scripts/lint-rewritten.mjs

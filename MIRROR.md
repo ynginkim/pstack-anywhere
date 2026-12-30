@@ -12,7 +12,7 @@ Never copy Cursor's files or an Orca snapshot onto `main` directly. That erases 
 
 Five checks guard `main` (`.github/workflows/check.yml`):
 
-- `node scripts/check-orca-commands.mjs` fails when a doc or skill on `main` names an `orca` command or flag that `orca/agent-context.json` does not have.
+- `node scripts/check-orca-commands.mjs` fails when a doc or skill on `main` names an `orca` command or flag absent from the snapshot and its temporary supplement. While the snapshot is 1.4.237, the checker adds commands and flags verified against 1.4.318.
 - `node scripts/lint-rewritten.mjs` fails when Cursor wording or a product name comes back into a rewritten skill or playbook.
 - `node scripts/check-ownership.mjs` fails when a product's name or tool appears outside its own adapter under `skills/resolve-capability/adapters/`, or when an adapter breaks the contract's shape.
 - `node scripts/prune-cursor-deps.mjs --check` fails when `CURSOR-DEPENDENCIES.md` keeps a row for a rewritten path or its counts are stale.
@@ -58,7 +58,7 @@ git diff HEAD~1 -- orca/skills    # read what changed in Orca's guides
 git push origin main upstream-orca
 ```
 
-If the check fails, Orca renamed or removed a command or flag. Fix every reference it lists. Then read the guide diff for new capabilities that cover a row in `CURSOR-DEPENDENCIES.md` marked `fallback-only` or `skip`, and upgrade that row.
+On the next snapshot merge, remove the 1.4.237 supplement in the checker and update its test. Check any missing commands with `--help` first. In 1.4.318 the schema omits the bot item and work commands even though the CLI supports them. Fix every reference it lists. Then read the guide diff for new capabilities that cover a row in `CURSOR-DEPENDENCIES.md` marked `fallback-only` or `skip`, and upgrade that row.
 
 To run this weekly without remembering, create an Orca automation from inside this repo's Orca worktree:
 
