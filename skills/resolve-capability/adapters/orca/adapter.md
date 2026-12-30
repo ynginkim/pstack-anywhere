@@ -9,21 +9,35 @@ Checked on Linux with Orca 1.4.318 on 2026-12-30. Earlier observations are label
 
 ## Detect
 
-`env | grep '^ORCA_CLI_'` prints anything. `detect.sh` runs this check. An Orca terminal sets only `ORCA_CLI_BIN_DIR` and an Orca chat sets both. Run Orca commands with `$ORCA_CLI_COMMAND` when it is set, otherwise with `orca`. Below, `orca` means that executable.
+The environment check accepts a nonempty `ORCA_CLI_BIN_DIR`, `ORCA_CLI_COMMAND` or `ORCA_STRUCTURED_SESSION`. Use `"$ORCA_CLI_COMMAND"` when set, otherwise `orca`. Here `orca` stands for that executable.
+
+**Before choosing a playbook or touching repository files**, identify your role in this order.
+
+1. A live dispatch preamble with Task and Dispatch IDs makes you a [worker](references/workers.md#work-under-a-dispatch), even when a bot started you. A pasted transcript does not.
+2. Orca's live instruction that you are a bot makes this a [bot chat](references/bots.md). Read that file now. **Orca's bot rules take precedence over conflicting pstack instructions.**
+3. Otherwise run `sh <pstack>/resolve-capability/adapters/orca/detect.sh --surface`. A `bot` result also requires the bot reference. For `chat` or `terminal`, use [Workers](references/workers.md) for supervised work. On `unknown`, check the live instructions before assuming a mailbox.
+
+The probe uses the exit status of `orca bot asks --json` and discards its private output. On 1.4.318 this bot-only command rejected both a dispatched chat and an Orca terminal. A CLI error cannot rule out a bot. The positive case still needs a live bot test.
+
+The Linux terminal and chat both set `ORCA_CLI_BIN_DIR`, `ORCA_CLI_COMMAND` and `ORCA_TERMINAL_HANDLE`. Only the chat had `ORCA_STRUCTURED_SESSION=1` and `ORCA_AGENT_SESSION_ID` here. Its `orca status --json` returned `result.caller.orcaSessionId`. Both the coordinator bot and its child appeared as `kind: chat` in `orca agent show <session-id> --json`. Neither the session id nor the working directory identifies a bot by itself.
 
 ## Capabilities
 
+### `spawn-subagent`
+
+Overrides. In a bot chat, [dispatch repository steps](references/bots.md#lead-the-playbook) even for same-model or read-only seats. In a dispatch, follow its limits on delegation. Otherwise use the harness for local research and Orca workers for supervised work and parallel code changes.
+
 ### `isolate-checkout`
 
-Overrides. For a seat that runs as an Orca worker: `worker-start --worktree new-child`. Remove an Orca-managed worktree with the exact step below, never with `git worktree remove`. For any other seat, your harness's mechanism.
+Overrides. Let `worker-start` create isolated workspaces per [Workers](references/workers.md). From a bot, a new child needs `--repo`. Remove a managed worktree only with the exact step below. For other seats use the harness mechanism.
 
 ### `run-remote`
 
-Overrides. `worker-start --on <saved environment>`. List the environments with `orca environment list`.
+Overrides. The coordinator selects a host using [Workers](references/workers.md). A dispatched worker asks its coordinator for remote placement. When no saved environment is available, report that the run is local.
 
 ### `coordinate-workers`
 
-Overrides. `orca orchestration run-create`, `task-create`, `gate-create`, `check --wait` (see [`references/workers.md`](references/workers.md)). Verdicts stay in the program's tracker file in `durable-store`, as the contract says.
+Overrides. Use [Workers](references/workers.md) for Runs, dependencies, dispatches and mail. Keep verdicts in the program tracker. In a bot chat link the workers to the Item.
 
 ### `control-agent`
 
@@ -31,19 +45,19 @@ Overrides. For an Orca worker: `orca orchestration worker-show`, `send`, `worker
 
 ### `wake-on-event`
 
-Overrides. For Orca workers: `orca orchestration check --wait --types worker_done,escalation,question --timeout-ms <n>`. How long one wait may block depends on the harness, as Launching harnesses says. For a process that ends: `orca terminal wait --terminal <handle> --for exit --timeout-ms <n>`, or `--for tui-idle` for an agent screen. Always pass a timeout. Start the watcher with `orca terminal create --title <name> --command "<command>"`. An idle Orca chat is woken by an orchestration message.
+Overrides. After starting Orca workers, end the turn. Orca wakes you. Follow [Workers](references/workers.md) for mail. For bot-installed skills use [the scratch launcher](references/bots.md#wait-for-a-pull-request) for PR snapshots. Bot chats use [bot waits](references/bots.md#wait-for-a-pull-request) for PRs and other events. For an ordinary shell process outside a bot, use the harness mechanism or `orca terminal wait --terminal <handle> --for exit --timeout-ms <n>` for a terminal you created.
 
 ### `run-on-schedule`
 
-Overrides. `orca automations create --name <program> --trigger "<cron or hourly>" --workspace active --reuse-session --provider <agent> --prompt "<tick prompt>"`. Remove it with `orca automations remove` when the program ends. Each tick starts a new agent with no memory, so the prompt carries everything. Orca triggers on a schedule only. For an event trigger, poll with `--precheck <command>` that exits 0 only when new input exists, and hand the input to the run in a state file.
+Overrides. In a bot chat use [bot automations](references/bots.md#run-an-autonomous-task). Else use `orca automations create --name <program> --trigger hourly --workspace current --reuse-session --provider <agent> --prompt '<tick prompt>'`. A fresh session can replace a lost one. Include the playbook, state path and stop condition. A project schedule can use `--precheck` to skip runs without new input. Remove your schedule by id when finished.
 
 ### `ask-user`
 
-Overrides. For a session that runs as an Orca worker: `orca orchestration ask`. A worker never opens a question screen the coordinator cannot answer. For any other session, your harness's mechanism.
+Overrides. A dispatched worker runs its preamble's `orca orchestration ask` and ends the turn. A bot uses the Item's [owner decision](references/bots.md#ask-the-owner) for either harness. Other sessions use the harness mechanism.
 
 ### `use-forge`
 
-Adds to. After `gh pr create`, `orca reference add <pr-url> --worktree active` links the PR (see the exact step below).
+Adds to. Link a new PR from the worker's workspace as below. A bot must follow the [reply routing rules](references/bots.md#ask-the-owner) before any comment or review.
 
 ### `find-sessions`
 
@@ -51,7 +65,7 @@ Adds to. `orca search`, `orca worktree ps`, and `orca orchestration worker-read`
 
 ### `locate`
 
-Adds to. Worktrees under Orca: `orca worktree list --json`.
+Adds to. Use `orca worktree list --json` for managed worktrees. In a bot chat use the bot home's `skills/` as `<pstack>`.
 
 ### `drive-app`
 
@@ -59,7 +73,7 @@ Overrides. Orca's browser: `orca goto`, `snapshot`, `click`, `fill`, `screenshot
 
 ## Launching harnesses
 
-Read [Workers](references/workers.md) before planning a launch. The adapter id `claude-code` maps to Orca's `claude`. The ids `codex` and `grok` stay the same.
+Read [Workers](references/workers.md) before planning a launch. In bot chats both Codex and Claude Code route owner decisions to the Item. Skip native question prompts such as `AskUserQuestion`. The adapter id `claude-code` maps to Orca's `claude`. The ids `codex` and `grok` stay the same.
 
 Use `orca agent installed --json` for installed agents and `orca agent models --json` for models on the execution host. Add `--worktree <selector>` to query a particular workspace. These two queries ran on 1.4.318. The first returns one row per model. The second selects one agent and returns an object under `result` instead of an array.
 
@@ -101,14 +115,14 @@ Replaces the contract's form for a worktree Orca manages: `orca worktree rm --wo
 
 ### New. Orca workers
 
-- `worker-release` only after an accepted settlement.
-- `worker-stop` and `worker-abandon` only on positive proof the agent stopped, and with the exact receipt from `orca skills get orchestration --reference references/recovery-and-cleanup.md`.
+- Read `orca skills get orchestration --reference references/recovery-and-cleanup.md` before manual cleanup. Follow the receipt for `worker-release` after settlement or a reclaimable failed start. Never close a worker through its terminal.
+- Use `worker-stop` for an explicit cancellation. Confirm the stopped result before reporting cancellation. `worker-abandon` requires intentional abandonment and can leave work running.
 - `orca orchestration reset` is destructive. Never call it on your own.
 
 ## For users
 
 - Orca adds supervised workers, durable runs, schedules, and remote environments to the harnesses it runs.
-- An Orca automation runs a prompt on a schedule, which is how `run-on-schedule` is done here.
+- Bot chats can also wake on connected events and deadlines.
 
 ## Survey
 
@@ -120,6 +134,6 @@ Replaces the contract's form for a worktree Orca manages: `orca worktree rm --wo
 
 ## Limits
 
-- Nothing but the brief stops a worker from editing. Orca has no read-only flag, so check `git status` after a read-only worker settles.
+- Nothing but the brief stops a worker from editing. Orca has no read-only flag, so compare before and after `git status` evidence. In bot chats request it in the report.
 - MCP servers do not cross agents. A worker loads only its own agent's MCP configuration.
 - Remaining usage cannot be read. Orca has no command for it, and `orca status` does not report it. A limit shows up as an error when a start fails.

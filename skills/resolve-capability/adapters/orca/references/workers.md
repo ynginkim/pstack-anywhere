@@ -1,46 +1,46 @@
 # Orca workers
 
-Facts checked on Orca 1.4.237. Orca's own contract is the version-matched guide: run `orca skills get orchestration` before your first worker and follow its coordinator loop. This file says how pstack uses it and does not replace it. Which agents take which flags is in the adapter's Launching harnesses section.
+Use `orca skills get orchestration` before your first worker. This procedure follows 1.4.318. The version-matched guide and the commands in your live preamble govern the run. See [Launching harnesses](../adapter.md#launching-harnesses) for launch flags.
 
-## The loop
+## Who receives the result
 
-Start one Run per task, then one worker per seat. Start the whole independent wave before you wait on any of it. Start Orca workers and your own harness's subagents in the same message when they should run at the same time.
+| Where you are | What to do |
+| --- | --- |
+| Dispatched worker, including a worker sent by a bot | Follow your own preamble. Ask the coordinator, then end the turn. It can wake you with a reply. Finish with one `worker_done` and idle. |
+| Bot chat | Follow [Bots](bots.md) for placement, Items, questions and PR waits. After dispatch, report what started in one line and end the turn. |
+| Other Orca chat | Start the independent wave, follow any receipt's `next`, then end the turn. Act on the full messages Orca delivers. |
+| Agent in an Orca terminal | End the turn too. A wake may give you a specific `check` command. Run it as printed and handle the whole batch. |
+| Plain terminal outside Orca | Use the harness and shell processes in the contract's plain reference. Wait on your own process with a timeout. An installed CLI alone gives you no agent mailbox or wake. |
+
+A chat may also get a command for oversized mail. **Never poll a worker inbox.** A plain `check` consumes mail and can prevent the wake. No routine `check --wait` or `--ack` loop. For recovery, read `orca orchestration inbox --terminal run:<run_id> --limit 50` or the worker's `dispatch:<id>` mailbox. A diagnostic observer may only use `--peek`. Never consume someone else's mail.
+
+## Start a wave
+
+For one local task in the current project, a coordinator can use the following command. With no bound Run, `--spec` creates one. A bot must first choose a repository or an existing workspace.
 
 ```text
-orca orchestration run-create --objective "<skill>: <task>" --json
-orca orchestration worker-start --spec "<brief>" --agent <agent> --model <model> --effort <effort> --worktree <placement> --json
-orca orchestration check --wait --types worker_done,escalation,question --timeout-ms 900000 --json
-orca orchestration reply --id <message_id> --body "<answer>" --json
-orca orchestration worker-release --dispatch <dispatch_id> --json
-orca orchestration check --ack <delivery_id> --wait --types worker_done,escalation,question --timeout-ms 900000 --json
+orca orchestration worker-start --environment local --spec-file <brief> --worktree current --agent <agent> --json
 ```
 
-- If `worker-start` exits non-zero, do not relaunch. Read the receipt's `failedStage` and `residualResources`, then run `orca skills get orchestration --reference references/recovery-and-cleanup.md`.
-- A `check` timeout or an empty result is a checkpoint, not a failure. After three empty waits, list with `orca orchestration worker-list --include-remote --json` and act on each row's `projection.nextAction`. Absence never authorizes stop, abandon, retry, or release.
-- A valid `worker_done` settles the task. Do not follow it with `task-update --status completed`. Release a worker only after its settlement was accepted. Release is cleanup, not cancellation.
-- Reattach to a Run after a restart with `orca orchestration run-use`.
+- For a dependency graph, create a Run with `orca orchestration run-create --environment local --objective '<goal>'`. Use `task-create`, `task-list --ready` and `worker-start --task <id>` on the same host. Use `--run` for an earlier Run. `run-use` drops the other bindings.
+- For independent tasks, follow `orca skills get orchestration --reference parallel-start`. Start up to four at a time. On each wake, review the evidence before launching dependent work. A successful investigation can report a failing test.
+- Use an existing workspace when requested. For isolation, let Orca create the checkout with `--worktree new-child --name <name>`. Give writers separate ports and scratch paths. Only a new checkout takes creation flags like `--base-branch`. Keep unrelated active workspaces untouched.
+- For another project, no current project or a named machine, read `orca skills get orchestration --reference placement-and-remote`. A paired host takes `--on <server>` and its own repo or workspace selector. Address the worker by Dispatch ID thereafter.
+- Give the worker the absolute path to `<pstack>/poteto-mode/SKILL.md` on its host. Specify the goal, playbook steps, allowed edits, limits on helpers and publication, acceptance evidence and report path. Include the guide's final placement line when required. A read-only brief forbids edits, commits and pushes. Require before and after `git status` evidence. Orca has no read-only worker flag.
 
-## The brief
+## Handle a wake
 
-A spec is self-contained. It names the target, the change, the constraints, who may edit what, and the observable acceptance. End every spec with: "Write your full result to `<report path>`. Then send `worker_done` with `--report-path` as your preamble instructs." Read the report file, or `orca orchestration worker-read --dispatch <id> --source transcript`.
+1. Answer a question with `orca orchestration reply --id <message_id> --body '<answer>'`. When the user must decide, keep the worker informed with the threaded message in the guide and use `ask-user`.
+2. A valid `worker_done` settles the Task. Never mark it completed again. Read the report, or use `orca orchestration worker-read --dispatch <id> --source auto`. Record the verdict in the tracker. Use `worker-show` for the settings and state. Some workers have no terminal.
+3. Continue your own worker on the same work with `orca orchestration send --to dispatch:<id> --subject '<task>' --body '<brief>'`. This can reopen a finished or closed worker. Use a new worker for unrelated work, an independent review, parallel work or an explicit fresh start.
+4. Report the outcomes, evidence and blockers when all tasks settle. Finished workers normally close themselves. Check the receipt for `keepOpenByDefault` on new worktrees. Preserve sessions kept for the user. For cleanup follow the receipt and the adapter's exact steps.
 
-| A seat needs | Do |
-| --- | --- |
-| The `poteto-agent` rules | Start the spec with "Read `<pstack>/poteto-mode/SKILL.md` in full, including its Principles section, before any work." |
-| To read only | Put "Read-only. Do not edit, commit, or push." in the spec and use `--worktree current`. Orca has no read-only flag, so check `git status` after the worker settles. |
-| To write | `--worktree new-child`, so its edits land in its own checkout. A writer also gets its own ports and temp paths. |
-| To start from another branch | `--base-branch <b>`, valid only with `new-child` or `new-top-level`. |
-| To survive this computer sleeping | `--on <saved environment>`. List the environments with `orca environment list`. Without one the worker is local. |
-| Files | List the paths in the spec. |
-| A fresh start for follow-up work | A new worker with the consolidated scope. Only when the work needs the old worker's state, send to it with `orca orchestration send --to dispatch:<id>`. |
+On a failed start or an escalation, inspect the receipt and follow `orca skills get orchestration --reference references/recovery-and-cleanup.md`. Never relaunch blindly. Silence and `unverifiable` liveness prove nothing.
 
-## Control
+## Work under a Dispatch
 
-- Probe: `orca orchestration worker-show --dispatch <id>`. A live terminal can still hold a dead or stuck agent, so liveness is layered: `worker-list` gives the agent's verdict, `worker-show` gives the terminal's.
-- Message a worker: `orca orchestration send --to dispatch:<id>`.
-- Stop or abandon only on positive proof the agent stopped, with the exact recovery receipt: `orca orchestration worker-stop` or `worker-abandon`. Never substitute `terminal close` for a release.
-- `orca orchestration reset` is destructive. Do not call it on your own.
+Use the exact executable, sender, Task and Dispatch from the preamble. Record progress with `task-update --note` when available. A status message to your bot coordinator may be passive. Use the preamble's escalation for a blocker. Do not open a local question prompt. Unless the task specifies waiting, report pending review or CI with your result.
 
-## A worker that starts workers
+When the brief points at skills in a bot home, treat the installation as read-only. For a PR snapshot use [the scratch launcher](bots.md#wait-for-a-pull-request). Return the result to the coordinator. Never start the bundled polling launcher from that installation.
 
-A worker can run its own loop: it creates a Run, starts workers, and waits, as a sub-coordinator would. Nesting is limited. `worker-start` fails with `nested_worker_depth_exceeded` when it goes too deep, and creating another Run does not reset the depth. The guide does not state the limit and this was not run. Treat the error as the limit: when it fires, stop nesting and have the coordinator above start those workers itself. Prefer a wide wave to a deep chain.
+Start helpers only within the dispatch's authority. When authorized, follow the preamble's sub-dispatch recipe, end the turn for wakes, and account for every helper before settling. Never create another Run to bypass nesting limits. After settlement, stop checking. A later follow-up has its own IDs.
