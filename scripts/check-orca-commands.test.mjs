@@ -28,5 +28,19 @@ test('check newer commands and reject unknown flags, including after a snapshot 
   const invalid = check('1.4.237', ['agent modles', 'automations watch-pr --item 1'])
   assert.match(invalid.stderr, /unknown command/)
   assert.match(invalid.stderr, /has no --item/)
+  // The 1.4.318 snapshot has bot commands, but omits item and work.
+  commands.push({ command: 'bot asks', flags: ['environment', 'json'] })
+  writeFileSync(join(cwd, 'orca/agent-context.json'), JSON.stringify({ commands }))
+  const refreshed = check('1.4.318', [
+    'bot asks --environment local --json',
+    'bot item set 1 --status needs-you --ask Q',
+    'bot work list',
+  ])
+  assert.equal(refreshed.status, 0, refreshed.stderr)
+  assert.match(refreshed.stdout, /3 orca invocation/)
+  assert.match(check('1.4.318', ['bot item set 1 --typo']).stderr, /has no --typo/)
+  commands.push({ command: 'bot item set', flags: ['status'] })
+  writeFileSync(join(cwd, 'orca/agent-context.json'), JSON.stringify({ commands }))
+  assert.match(check('1.4.319', ['bot item set 1 --ask Q']).stderr, /has no --ask/)
   assert.match(check('1.4.319', ['orchestration worker-start --item 1']).stderr, /has no --item/)
 })

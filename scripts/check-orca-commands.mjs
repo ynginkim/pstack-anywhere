@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Fails when this repo's own docs or skills name an `orca` command or flag that the
-// snapshot and the version-specific additions below do not have.
+// snapshot and the verified additions below do not have.
 // Usage: node scripts/check-orca-commands.mjs
 
 import { execFileSync } from 'node:child_process'
@@ -16,8 +16,7 @@ for (const c of schema.commands) {
 }
 
 const version = readFileSync(join(root, 'orca/VERSION'), 'utf8').trim()
-// Remove this bridge on the next upstream-orca merge. Only include flags used here,
-// checked against 1.4.318 agent-context and --help (bot item and work are help-only).
+// Remove this bridge when upstream-orca includes the 1.4.318 agent-context changes.
 if (version === '1.4.237') {
   const additions = {
     'agent installed': ['json'],
@@ -26,24 +25,32 @@ if (version === '1.4.237') {
     'orchestration worker-start': ['item', 'spec-file'],
     'orchestration send': ['item', 'body-file'],
     'orchestration task-update': ['note'],
-    'automations create': ['bot', 'item', 'on', 'once', 'by'],
-    'automations trigger-options': ['bot', 'json'],
+    'automations create': ['bot', 'item', 'on', 'once', 'by', 'runs-in'],
+    'automations trigger-options': ['bot', 'json', 'source'],
     'automations watch-pr': ['bot', 'prompt', 'by', 'for', 'json'],
-    'bot asks': ['json'],
+    'bot asks': ['environment', 'json'],
     'bot connectors': ['offer'],
-    'bot item add': ['title', 'done-means'],
-    'bot item comment': ['text', 'file'],
-    'bot item done': [],
-    'bot item link': [],
-    'bot item set': ['status', 'comment', 'ask', 'option', 'recommended', 'note', 'expected-version'],
-    'bot item show': [],
     'bot list': [],
     'bot reply': ['text', 'file'],
-    'bot work list': [],
   }
   for (const [name, flags] of Object.entries(additions)) {
     commands.set(name, new Set([...(commands.get(name) ?? []), ...flags]))
   }
+}
+
+// Listed by 1.4.318 --help but absent from agent-context. Let the snapshot take
+// over each command, including its allowed flags, as soon as it appears.
+const helpOnly = {
+  'bot item add': ['title', 'done-means'],
+  'bot item comment': ['text', 'file'],
+  'bot item done': [],
+  'bot item link': [],
+  'bot item set': ['status', 'comment', 'ask', 'option', 'recommended', 'note', 'expected-version'],
+  'bot item show': [],
+  'bot work list': [],
+}
+for (const [name, flags] of Object.entries(helpOnly)) {
+  if (!commands.has(name)) commands.set(name, new Set(flags))
 }
 
 const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '*.md', '*.sh', '*.mjs', '*.ts'], { cwd: root, encoding: 'utf8' })
