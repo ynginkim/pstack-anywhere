@@ -73,7 +73,7 @@ Core files that link to `../resolve-capability/SKILL.md` keep working. 14 links 
 
 A **harness** is the agent a session runs in: Claude Code, Codex, or Grok. A session has exactly one. An **environment** runs on top of harnesses and adds to them, as Orca does. A session has none, one, or several. Each adapter's header says which kind it is.
 
-Text moves line by line, not file by file. A line that states what changes under Orca goes to the Orca adapter, wherever it sits today. The ownership check lists every such line (see Checks). For example, `codex.md`'s waiting line (`orca orchestration check --wait --timeout-ms 45000`) and `grok.md`'s section on how Orca picks Grok's model both go to the Orca adapter.
+Text moves line by line, not file by file. A line that states what changes under Orca goes to the Orca adapter, wherever it sits today. The ownership check lists every such line (see Checks). For example, the Orca adapter covers how coordinators receive mail and how Orca picks a worker's model.
 
 | Adapter | Kind | Built from |
 | --- | --- | --- |
@@ -82,7 +82,7 @@ Text moves line by line, not file by file. A line that states what changes under
 | `grok` | harness | the same sources' Grok parts |
 | `orca` | environment | `orca-workers.md`, the Orca parts of `waiting-and-schedules.md` and `exact-steps.md`, and every line in the other references and the index that names Orca. In phase 3, the generator's `orca.md` and its Orca question |
 
-**Launching harnesses.** An environment launches harnesses, so the Orca adapter has to name them. The section stays generic. Orca's catalog (`$ORCA_USER_DATA_PATH/agent-model-catalog.json`) says which agents and flags Orca accepts, and the section reads it at run time. The section itself holds only two things. One is an id map for the harness whose Orca id differs from its adapter id (`claude-code` is Orca's `claude`). The other is the quirks seen in runs, keyed by Orca's id: `grok` refuses `--model` and `--effort`, and `claude` refuses `haiku` with `low`. Adding a harness touches this section only for a new id or a new quirk. Removing a harness leaves its quirk lines behind as data that no longer matches any adapter, and they do no harm until someone deletes them.
+**Launching harnesses.** This section maps adapter ids to Orca ids, lists launch restrictions, and records version-specific results. Read the installed catalog with `orca agent models --json` and check the flags with `orca orchestration worker-start --help`. The [Orca adapter](../skills/resolve-capability/adapters/orca/adapter.md) owns the table.
 
 The desktop apps (the Claude app's Code tab and the ChatGPT app's Codex) are surfaces of a harness, not environments. Each is a section of its harness's adapter. An app becomes an environment adapter only if it gains something a session can detect that changes many capabilities.
 
@@ -135,8 +135,8 @@ Today each index line carries its own exceptions. The scopes and the two markers
 
 - Orca's `ask-user` heading is marked `Overrides.` for a session that runs as an Orca worker. It says to ask with `orca orchestration ask`, because the worker's coordinator cannot answer a question screen.
 - Orca's `use-forge` heading is marked `Adds to.`. It runs `orca reference add` after `gh pr create`.
-- Orca's `find-sessions` heading is marked `Overrides.` for the Codex store, because under Orca, Codex keeps its sessions in Orca's account home.
-- When a preference names a Grok model or effort, the `spawn-worker` rule picks Grok's own CLI even under Orca, because Orca refuses both flags for Grok.
+- Orca's `find-sessions` heading is marked `Adds to.` because an account may use a separate session store.
+- Check the installed version before routing a Grok seat. Orca 1.4.318 advertises overrides that 1.4.237 refused.
 
 A session reads the contract, its harness adapter, the environment adapters that apply, and, for a capability scoped to every harness or to a target product, the matching heading in other adapters.
 

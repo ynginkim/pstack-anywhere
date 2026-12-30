@@ -26,8 +26,8 @@ Verb first, like `create-verification-skill` and the `verify-<app>` skill it wri
 
 1. **Survey the machine.** Only what can be observed here.
    - Agent products on `PATH`, plus the agents in Orca's probed model catalog.
-   - Models and efforts per product: Orca's `agent-model-catalog.json`, `~/.codex/models_cache.json`, `~/.grok/models_cache.json`, and the schema of your own subagent tool.
-   - How each product can be started and what it refuses. Orca takes `--model` and `--effort` for Claude, Codex, Cursor, Antigravity, and Muse, only `--model` for OMP, needs an existing worktree for OpenCode, and runs Grok and zcode on their own config. Grok's model is `[models] default` in `~/.grok/config.toml`.
+   - Models and efforts per product: `orca agent models --json`, `~/.codex/models_cache.json`, `~/.grok/models_cache.json`, and the schema of your own subagent tool.
+   - How each product can be started and what it refuses. Check the [Orca adapter](../skills/resolve-capability/adapters/orca/adapter.md) and the installed `worker-start --help` before choosing launch flags.
 2. **Ask for preferences.** Five questions, then one about links: cost versus speed (budget), the preferred model per kind of work (code, prose and judgment, review), agents or models to avoid, how readily to use several models at once, and whether a role may run as an Orca worker on another vendor's agent. Each answer is written as a sentence with its reason, so the reading model can extend it to cases the list does not name.
 3. **Write the skill.**
 4. **Prove it.** Start one read-only subagent per surveyed agent. Drop what does not start. A model that is listed but cannot run is the failure this step exists to catch.
