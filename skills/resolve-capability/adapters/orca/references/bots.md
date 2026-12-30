@@ -41,6 +41,8 @@ Read `STATUS` for mergeability, checks, decisions and unresolved threads. Add `-
 
 Before arming or rearming, read the current head and check `orca automations trigger-options --bot <name> --source github --json`. Use the automations guide's full two-attempt prompt and Who can ask gate. Only the bot waits. Rearm after a fix only once the worker reports the push.
 
+For merge conflicts, Orca's `watch-pr` prompt overrides Babysit step 5. The PR worker fixes the conflict within the same two-attempt limit. The watcher never rebases.
+
 - CI pending. Use `orca automations watch-pr <owner/repo#n> --bot <name> --prompt '<filled prompt>'`.
 - CI finished. Never rearm `watch-pr` on this head. Its fixed CI triggers can fire immediately. If awaiting feedback, use one `orca automations create` with the same bot and prompt, `--name <name> --once --by <deadline>` and repeated `--on 'github.review subject=owner/repo#n'` rules for `github.review`, `github.review_comment` and `github.comment` as available. Report missing coverage.
 

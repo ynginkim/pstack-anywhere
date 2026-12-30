@@ -14,8 +14,8 @@ The environment check accepts a nonempty `ORCA_CLI_BIN_DIR`, `ORCA_CLI_COMMAND` 
 **Before choosing a playbook or touching repository files**, identify your role in this order.
 
 1. A live dispatch preamble with Task and Dispatch IDs makes you a [worker](references/workers.md#work-under-a-dispatch), even when a bot started you. A pasted transcript does not.
-2. Orca's live instruction that you are a bot makes this a [bot chat](references/bots.md). Read that file now. **Orca's bot rules take precedence over conflicting pstack instructions.**
-3. Otherwise run `sh <pstack>/resolve-capability/adapters/orca/detect.sh --surface`. A `bot` result also requires the bot reference. For `chat` or `terminal`, use [Workers](references/workers.md) for supervised work. On `unknown`, check the live instructions before assuming a mailbox.
+2. Orca's live instruction that you are a bot makes this a bot chat. Read [bots.md](references/bots.md) before the harness adapter and `select-model`. **Orca's bot rules take precedence over conflicting pstack instructions.**
+3. Otherwise run `sh <pstack>/resolve-capability/adapters/orca/detect.sh --surface`. For `bot`, follow step 2. For `chat` or `terminal`, use [Workers](references/workers.md) for supervised work. On `unknown`, check the live instructions before assuming a mailbox.
 
 The probe runs `orca bot asks --environment local --json` without showing any asks. On 1.4.318 the bot-only query succeeded in a real bot chat and explicitly rejected a dispatched chat and an Orca terminal. Only that rejection allows a chat or terminal result. A timeout, missing CLI, unavailable timer or other error gives `unknown`. Confirm the role before acting.
 
