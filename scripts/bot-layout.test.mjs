@@ -1,9 +1,28 @@
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
+import { once } from 'node:events'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
+
+test('interrupting the PR query process group removes its scratch copy', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'pstack-interrupt-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const scratch = join(root, 'scratch')
+  mkdirSync(scratch)
+  writeFileSync(join(root, 'bun'), '#!/bin/sh\necho ready\nexec sleep 10\n', { mode: 0o700 })
+  for (const [signal, status] of [['SIGTERM', 143], ['SIGHUP', 129], ['SIGINT', 130]]) {
+    const child = spawn('sh', ['skills/resolve-capability/adapters/orca/pr-status.sh'], {
+      detached: true, env: { PATH: root + ':' + process.env.PATH, TMPDIR: scratch },
+    })
+    const closed = once(child, 'close')
+    await once(child.stdout, 'data', { signal: AbortSignal.timeout(5000) })
+    process.kill(-child.pid, signal)
+    assert.deepEqual(await closed, [status, null])
+    assert.deepEqual(readdirSync(scratch), [])
+  }
+})
 
 test('a worker gets one PR status without installing in the bot home', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'pstack-layout-'))
