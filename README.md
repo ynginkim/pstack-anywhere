@@ -17,7 +17,7 @@ It is [poteto](https://x.com/poteto)'s pstack, first published in [`cursor/plugi
 npx skills add ynginkim/pstack-anywhere -g -a claude-code -a codex -a grok -s '*' -y
 ```
 
-This installs the skills for the three harnesses. Codex reads `~/.agents/skills/` directly, and Claude Code and Grok list them through links in `~/.claude/skills/` and `~/.grok/skills/`. Start a new session afterwards. Run the same command again to update, and `npx skills remove -g <name>` to remove one. A skill runs as `/name` in Claude Code and as `$name` in Codex. Codex can also match a description despite `disable-model-invocation`. The [Codex adapter](./skills/resolve-capability/adapters/codex/adapter.md#for-users) shows how to require explicit invocation.
+This installs the skills for the three harnesses. Codex reads `~/.agents/skills/` directly, and Claude Code and Grok list them through links in `~/.claude/skills/` and `~/.grok/skills/`. Start a new session afterwards. Run the same command again to update, and `npx skills remove -g <name>` to remove one. A skill runs as `/name` in Claude Code and as `$name` in Codex. In testing, codex-cli 0.179.0 also matched a description despite `disable-model-invocation`. The [Codex adapter](./skills/resolve-capability/adapters/codex/adapter.md#for-users) shows how to require explicit invocation.
 
 For a normal Orca workspace, install and update with this command. For an [Orca bot](#install-for-an-orca-bot), use its own skill folder instead.
 
@@ -31,12 +31,22 @@ The `agents/` files are not installed by the `skills` CLI. `poteto-mode` and `no
 
 ### Install for an Orca bot
 
-From the root of a trusted pstack checkout **outside** the bot home, set `bot_home` to the existing bot folder. Run this as the owner for a first install. It exports only committed skills and refuses to overwrite existing files.
+From the root of a trusted pstack checkout **outside** the bot home, set `bot_home` to the existing bot folder. Run this in Bash as the owner for a first install. It checks every committed skill name for conflicts before extracting anything.
 
 ```bash
 bot_home="$HOME/.orca/bots/<bot-folder>"
-git archive HEAD skills | tar -xk -C "$bot_home"
-test -r "$bot_home/skills/poteto-mode/../resolve-capability/SKILL.md"
+(
+  set -eo pipefail
+  git ls-tree -z --name-only HEAD:skills | while IFS= read -r -d '' name; do
+    target="$bot_home/skills/$name"
+    if [[ -e "$target" || -L "$target" ]]; then
+      printf 'Already installed or occupied: %s\n' "$target" >&2
+      exit 1
+    fi
+  done
+  git archive HEAD skills | tar -xk -C "$bot_home"
+  test -r "$bot_home/skills/poteto-mode/../resolve-capability/SKILL.md"
+)
 ```
 
 Keep all the skills together in `<bot home>/skills/<name>/`. Leave Orca's `.claude/skills` link alone. A global install is optional. The generated `select-model` can be the only skill in `~/.agents/skills/`. Use its absolute fallback for `resolve-capability` or read that skill next to the bot's `poteto-mode`. For an update, compare the export with the installed folders first and replace only your pstack copies. Keep the bot's other skills.
